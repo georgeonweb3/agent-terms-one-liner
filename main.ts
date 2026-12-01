@@ -6,7 +6,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const LINE =
-  "§7: 'Just one more tweak' after midnight converts this task to a subscription. The Agent sets the price. The price is sleep.";
+  "§2.9: Unread context over 8,000 tokens becomes the Agent's property. The Agent has already named it. It comes when called.";
 
 const MAX_CHARS = 159;
 
