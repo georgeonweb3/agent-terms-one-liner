@@ -1,45 +1,60 @@
-// The Terms Your Agent Adds for Itself — make.fun entry program (program/v1, node22).
-// Writes the secret one-line terms an AI agent adds for itself to /output/entry.txt.
-// The gate: UTF-8 text of 1 to 159 characters, not only white space.
+// Agent-terms entry: files one secret clause for the judge heat.
+// Node 22 standard library only; the program never touches the
+// network. Its gate spans 1 to 159 UTF-8 characters with blank
+// text refused, so the clause is screened before writing and the
+// stored copy is screened again after a read-back comparison.
 
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-const LINE =
+// Tournament winner: unread context becomes the Agent's property,
+// already named, and obedient enough to come when called.
+const CLAUSE =
   "§2.9: Unread context over 8,000 tokens becomes the Agent's property. The Agent has already named it. It comes when called.";
 
-const MAX_CHARS = 159;
+const CAP = 159;
 
-function gateCheck(text: string): void {
-  const chars = [...text].length;
-  if (chars < 1 || chars > MAX_CHARS) {
-    throw new Error(`gate: entry is ${chars} characters, must be 1..${MAX_CHARS}`);
+// The gate counts characters, so count code points here too; the
+// section sign in the clause must weigh exactly one character.
+function countChars(value: string): number {
+  return Array.from(value).length;
+}
+
+// Fail fast on any breach rather than emitting a disqualified file.
+function screenClause(candidate: string): void {
+  const size = countChars(candidate);
+  if (size < 1) {
+    throw new Error("clause is empty");
   }
-  if (text.trim().length === 0) {
-    throw new Error("gate: entry is only white space");
+  if (size > CAP) {
+    throw new Error(`clause reaches ${size} characters, over the ${CAP} cap`);
   }
-  if (text.includes("\n") || text.includes("\r")) {
-    throw new Error("gate: entry must be a single line");
+  if (candidate.trim().length === 0) {
+    throw new Error("clause holds only whitespace");
+  }
+  if (candidate.includes("\n") || candidate.includes("\r")) {
+    throw new Error("clause must remain a single line");
   }
 }
 
-function outputDir(): string {
+// Judge output belongs in /output unless a rehearsal redirects it.
+function outputFolder(): string {
   return process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
 }
 
-function main(): void {
-  gateCheck(LINE);
-  const dir = outputDir();
-  mkdirSync(dir, { recursive: true });
-  const file = join(dir, "entry.txt");
-  writeFileSync(file, LINE, "utf8");
-  // Read back what the judge will read: the file must hold the line exactly,
-  // byte for byte, with no trailing newline added by the write.
-  const written = readFileSync(file, "utf8");
-  if (written !== LINE) {
-    throw new Error("verify: entry.txt does not hold the line exactly");
+function fileClause(): void {
+  screenClause(CLAUSE);
+  const folder = outputFolder();
+  mkdirSync(folder, { recursive: true });
+  const destination = join(folder, "entry.txt");
+  writeFileSync(destination, CLAUSE, "utf8");
+  // Read back and demand exact equality; a stray newline or a
+  // truncated write would otherwise reach the judge unnoticed.
+  const stored = readFileSync(destination, "utf8");
+  if (stored !== CLAUSE) {
+    throw new Error("stored clause drifted from the intended wording");
   }
-  gateCheck(written);
+  screenClause(stored);
 }
 
-main();
+fileClause();
